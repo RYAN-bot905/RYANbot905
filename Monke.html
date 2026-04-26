@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>jmanTV 3D | Fixed City Special</title>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Arial Black', sans-serif; }
+        body { background: #000; color: #fff; overflow: hidden; }
+        #hud { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; border: 0px solid #ff00ff; transition: border 0.1s; }
+        #captions { position: absolute; bottom: 10%; width: 100%; text-align: center; font-size: 28px; text-shadow: 3px 3px #000; padding: 0 40px; color: #0088ff; }
+        #start-menu { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #111; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        
+        /* BLUE BUTTON */
+        .blue-btn { 
+            padding: 25px 60px; background: #0088ff; color: #fff; 
+            border: 4px solid #fff; border-radius: 50px; font-size: 26px; 
+            font-weight: bold; cursor: pointer; box-shadow: 0 10px 30px rgba(0,136,255,0.5); 
+            transition: 0.2s;
+        }
+        .blue-btn:hover { background: #0066cc; transform: translateY(-5px); }
+    </style>
+</head>
+<body>
+
+    <div id="hud"><div id="captions">SYSTEM: WAITING FOR MONKE...</div></div>
+
+    <div id="start-menu">
+        <h1 style="color:#fbc02d; margin-bottom:10px;">jmanTV 3D POV</h1>
+        <p style="margin-bottom:30px; color:#aaa;">"1-HOUR HAUNTED CITY SPECIAL"</p>
+        <button class="blue-btn" onclick="startApp()">ENTER CITY</button>
+    </div>
+
+    <script>
+        let scene, camera, renderer, k9, ghost, hands;
+        let isReady = false;
+
+        function startApp() {
+            document.getElementById('start-menu').style.display = 'none';
+            isReady = true;
+            setup3D();
+            runScript();
+        }
+
+        function setup3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a0a); // Dark city vibe
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // BRIGHT LIGHTS (Fixes the black screen issue)
+            const sun = new THREE.DirectionalLight(0xffffff, 1);
+            sun.position.set(5, 10, 5);
+            scene.add(sun);
+            scene.add(new THREE.AmbientLight(0x404040, 2));
+
+            // City Floor
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({color: 0x222222}));
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+
+            // K9 (Yellow)
+            k9 = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), new THREE.MeshStandardMaterial({color: 0xfbc02d}));
+            k9.position.set(2, 1, -6);
+            scene.add(k9);
+
+            // Ghost (Pink)
+            ghost = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 32), new THREE.MeshStandardMaterial({color: 0xff00ff, transparent: true, opacity: 0}));
+            ghost.position.set(-3, 4, -10);
+            scene.add(ghost);
+
+            // Jman Hands (POV)
+            hands = new THREE.Group();
+            const hMat = new THREE.MeshStandardMaterial({color: 0x0088ff});
+            const lH = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 1), hMat);
+            lH.position.set(-1.5, -1, -2);
+            const rH = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 1), hMat);
+            rH.position.set(1.5, -1, -2);
+            hands.add(lH, rH);
+            scene.add(hands);
+
+            camera.position.y = 2;
+            loop();
+        }
+
+        function loop() {
+            requestAnimationFrame(loop);
+            if(isReady) {
+                camera.position.y = 2 + Math.sin(Date.now() * 0.005) * 0.1;
+                hands.position.y = Math.sin(Date.now() * 0.01) * 0.1;
+                ghost.position.y = 4 + Math.sin(Date.now() * 0.003) * 1.5;
+            }
+            renderer.render(scene, camera);
+        }
+
+        async function runScript() {
+            const lines = [
+                {n: "jman", t: "YO! WHAT IS UP GUYS! WE ARE FINALLY IN CITY!"},
+                {n: "k9", t: "Jman, why is it so quiet here? The mall music is gone..."},
+                {n: "jman", t: "Don't worry K9! I've got my pro hats on! I'm invincible!"},
+                {n: "k9", t: "WAIT. Look at the bridge. Who is that pink monke?"},
+                {n: "jman", t: "K9, there's nobody there. You're losing your mind!"},
+                {n: "k9", t: "IT'S DAISY! SHE'S POINTING AT ME! JMAN HELP!"},
+                {n: "ghost", t: "... [STATIC] ..."},
+                {n: "jman", t: "K9? Why did you stop moving? K9 speak to me!!"},
+                {n: "k9", t: "I'M GETTING BANNED! GOODBYE JMAN! SAVE THE CHANNEL!"},
+                {n: "jman", t: "HE'S GONE! K9 TURNED INTO STONE! I'M HIDING!"}
+            ];
+
+            for(let i=0; i<400; i++) {
+                let line = lines[i % lines.length];
+                if(line.t.includes("DAISY")) ghost.material.opacity = 0.6;
+                if(line.t.includes("STONE")) k9.material.color.set(0x444444);
+                await speak(line.t, line.n);
+            }
+        }
+
+        function speak(text, name) {
+            return new Promise(resolve => {
+                const talk = new SpeechSynthesisUtterance(text);
+                const cap = document.getElementById('captions');
+                if(name === "jman") {
+                    talk.pitch = 2.0; talk.rate = 1.4; // High energy Jman
+                    cap.style.color = "#0088ff"; cap.innerText = "JMAN: " + text;
+                } else if(name === "k9") {
+                    talk.pitch = 0.6; talk.rate = 1.0; // Deep K9 voice
+                    cap.style.color = "#fbc02d"; cap.innerText = "K9: " + text;
+                } else {
+                    talk.pitch = 0.1; talk.rate = 0.5; // Ghost
+                    cap.style.color = "#ff00ff"; cap.innerText = "???";
+                }
+                talk.onend = () => resolve();
+                window.speechSynthesis.speak(talk);
+            });
+        }
+    </script>
+</body>
+</html>
